@@ -1339,7 +1339,7 @@
                 <label for="imageUpload">Select Image:</label>
                 <input type="file" id="imageUpload" accept="image/*" onclick="resetImageSelector()"
                     onchange="uploadImage()" />
-                        <div class="canvas-options">
+                                  <div class="canvas-options">
                 <input onchange="redrawUploadedImage()" type="checkbox" checked="true" id="ditherrin" />
                 <label for="ditherrin">Dithering</label>
                 <input onchange="redrawUploadedImage()" type="checkbox" id="secondColorCheckbox" />
@@ -1358,7 +1358,8 @@
             </div>
         </div>
 
-        <canvas id="myCanvas" width="184" height="384" style="margin-top: 10px; margin-bottom: 5px; touch-action: none;"></canvas>
+
+        <canvas id="myCanvas" width="384" height="184" style="margin-top: 10px; margin-bottom: 5px; touch-action: none;"></canvas>
 			
         <textarea id="pixelData" rows="3" placeholder="Pixel data HEX will appear here..."></textarea>
 
