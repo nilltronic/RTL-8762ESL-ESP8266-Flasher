@@ -77,4 +77,4 @@ Once uploaded to the ESP8266, the three `.bin` files stay saved in LittleFS acro
    * `BLE Name: RTL_XXXXXX` *(e.g., `RTL_63CA00`)*
    * `MAC: A0:D0:32:XX:XX:XX`
    * Battery voltage & firmware version
-3. Open [ATC's BLE Image Uploader](https://github.io) in **Google Chrome** or **Microsoft Edge**, click **Connect**, and search/select your tag's **`RTL_XXXXXX`** device name to upload images directly over Web Bluetooth.
+3. Open [ATC's BLE Image Uploader](https://atc1441.github.io/ATC_BLE_OEPL_Image_Upload.html) in **Google Chrome** or **Microsoft Edge**, click **Connect**, and search/select your tag's **`RTL_XXXXXX`** device name to upload images directly over Web Bluetooth.
