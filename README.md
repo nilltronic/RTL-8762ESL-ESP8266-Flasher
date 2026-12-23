@@ -1,6 +1,6 @@
 # ESP8266 Standalone Web Flasher for SoluM RTL8762ESL ESL Tags
 
-A self-contained Wi-Fi web flasher running on an **ESP8266 (Wemos D1 Mini)** to flash [ATC1441's OpenEPaperLink BLE firmware](https://github.com) onto **SoluM Newton `RTL8762ESL`** e-paper shelf labels (such as the 5.85" `EL058`) without needing a dedicated USB-to-TTL adapter or PC flashing script.
+A self-contained Wi-Fi web flasher running on an **ESP8266 (Wemos D1 Mini)** to flash [ATC1441's OpenEPaperLink BLE firmware](https://github.com/atc1441/ATC_RTL_BLE_OEPL) onto **SoluM Newton `RTL8762ESL`** e-paper shelf labels (such as the 5.85" `EL058`) without needing a dedicated USB-to-TTL adapter or PC flashing script.
 
 The ESP8266 hosts a local web UI (`http://192.168.4.1`), stores the required firmware binaries in LittleFS, automatically toggles `DL` and `RST` to enter the RTL8762ESL ROM bootloader, streams the 2nd-stage RAM loader over Hardware UART (`115200` baud), and erases, writes, and CRC16-ARC verifies both flash partitions.
 
