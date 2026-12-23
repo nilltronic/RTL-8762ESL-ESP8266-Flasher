@@ -885,8 +885,9 @@
 
 
 
-        body.simple-view #ble-upload>*:not(.simple-mode-ble-actions):not(.ble-config-options) {
+        body.simple-view .top-controls>*:not(.image-upload-wrapper):not(.canvas-options):not(#image-transform-controls) {
             display: none !important;
+        
         }
 
         body.simple-view #ble-upload .ble-config-options {
@@ -1338,21 +1339,27 @@
                 <label for="imageUpload">Select Image:</label>
                 <input type="file" id="imageUpload" accept="image/*" onclick="resetImageSelector()"
                     onchange="uploadImage()" />
-            </div>
-            <div class="canvas-options">
-                <input onchange="getPixelData()" type="checkbox" checked="true" id="ditherrin" />
+                        <div class="canvas-options">
+                <input onchange="redrawUploadedImage()" type="checkbox" checked="true" id="ditherrin" />
                 <label for="ditherrin">Dithering</label>
-                <input onchange="getPixelData()" type="checkbox" id="secondColorCheckbox" />
+                <input onchange="redrawUploadedImage()" type="checkbox" id="secondColorCheckbox" />
                 <label for="secondColorCheckbox">Second Color</label>
-                <input onchange="getPixelData()" type="checkbox" id="thirdColorCheckbox" />
+                <input onchange="redrawUploadedImage()" type="checkbox" id="thirdColorCheckbox" />
                 <label for="thirdColorCheckbox">Third Color</label>
                 <input onchange="getPixelData()" type="checkbox" id="flipVerticalCheckbox" />
                 <label for="flipVerticalCheckbox">Flip vertical</label>
                 <button onclick="getPixelData()" style="margin-left: 15px;">Get Pixel Data</button>
             </div>
+            <div id="image-transform-controls" style="display: none; margin-top: 6px;">
+                <label for="imgZoomRange" style="min-width: auto;">Zoom:</label>
+                <input type="range" id="imgZoomRange" min="0.1" max="5" step="0.05" value="1"
+                    oninput="setImageZoom(this.value)" style="vertical-align: middle; width: 140px;" />
+                <button type="button" onclick="resetImageTransform()">Reset Position</button>
+            </div>
         </div>
 
-        <canvas id="myCanvas" width="184" height="384" style="margin-top: 10px; margin-bottom: 5px;"></canvas>
+        <canvas id="myCanvas" width="184" height="384" style="margin-top: 10px; margin-bottom: 5px; touch-action: none;"></canvas>
+			
         <textarea id="pixelData" rows="3" placeholder="Pixel data HEX will appear here..."></textarea>
 
         <div id="status-area">
@@ -2316,6 +2323,15 @@
         let myDebugChart = null;
         const MAX_CHART_POINTS = 1000;
 
+                let currentUploadedImg = null;
+        let imgOffsetX = 0;
+        let imgOffsetY = 0;
+        let imgScale = 1;
+        let imgBaseScale = 1;
+        let isDraggingCanvas = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+
         function createCanvas() {
             var width = parseInt(document.getElementById('widthInput').value);
             var height = parseInt(document.getElementById('heightInput').value);
@@ -2330,6 +2346,10 @@
             }
             canvas.width = width;
             canvas.height = height;
+            currentUploadedImg = null;
+            const controls = document.getElementById('image-transform-controls');
+            if (controls) controls.style.display = 'none';
+            canvas.style.cursor = 'default';
             var ctx = canvas.getContext('2d', {
                 willReadFrequently: true
             });
@@ -2384,6 +2404,7 @@
             }
             getPixelData();
         }
+
 
         function rotateImageData(imageData, rotations) {
             if (!imageData || !imageData.data || !imageData.width || !imageData.height) {
@@ -2459,7 +2480,7 @@
             return new ImageData(rotatedData, newWidth, newHeight);
         }
 
-        function getPixelData() {
+		        function getPixelData(skipDither) {
             const canvas = document.getElementById('myCanvas');
             if (!canvas || canvas.width === 0 || canvas.height === 0) {
                 addLog("Cannot get pixel data: Canvas not ready.");
@@ -2475,7 +2496,7 @@
             const flipVertical = document.getElementById('flipVerticalCheckbox').checked;
             const useDithering = document.getElementById('ditherrin').checked;
 
-            if (useDithering) {
+            if (useDithering && !skipDither) {
                 applyDithering(ctx, canvas.width, canvas.height, isRedEnabled, isYellowEnabled);
             }
             const rotatedImageData = rotateImageData(ctx.getImageData(0, 0, canvas.width, canvas.height), flipVertical ? 2 : 0);
@@ -2542,12 +2563,127 @@
                     }
                 }
                 document.getElementById('pixelData').value = bytesToHex(byteDataCombined);
-                // The image changed, so say again whether it is the one on
-                // the panel.
                 shownImgScheduleCompare();
             } else {
                 console.error("rotateImageData returned null.");
             }
+        }
+
+        function renderUploadedImage(applyDitherNow) {
+            if (!currentUploadedImg) return;
+            const canvas = document.getElementById('myCanvas');
+            if (!canvas || canvas.width === 0 || canvas.height === 0) return;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const drawWidth = currentUploadedImg.width * imgScale;
+            const drawHeight = currentUploadedImg.height * imgScale;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(currentUploadedImg, imgOffsetX, imgOffsetY, drawWidth, drawHeight);
+            if (applyDitherNow) {
+                getPixelData(false);
+            }
+        }
+
+        function redrawUploadedImage() {
+            if (currentUploadedImg) {
+                renderUploadedImage(true);
+            } else {
+                getPixelData(false);
+            }
+        }
+
+        function resetImageTransform() {
+            if (!currentUploadedImg) return;
+            const canvas = document.getElementById('myCanvas');
+            imgBaseScale = Math.max(canvas.width / currentUploadedImg.width, canvas.height / currentUploadedImg.height);
+            imgScale = imgBaseScale;
+            imgOffsetX = (canvas.width - currentUploadedImg.width * imgScale) / 2;
+            imgOffsetY = (canvas.height - currentUploadedImg.height * imgScale) / 2;
+            const zoomSlider = document.getElementById('imgZoomRange');
+            if (zoomSlider) zoomSlider.value = 1;
+            renderUploadedImage(true);
+        }
+
+        function setImageZoom(zoomFactor) {
+            if (!currentUploadedImg) return;
+            const canvas = document.getElementById('myCanvas');
+            const factor = parseFloat(zoomFactor);
+            if (isNaN(factor) || factor <= 0) return;
+            const oldWidth = currentUploadedImg.width * imgScale;
+            const oldHeight = currentUploadedImg.height * imgScale;
+            const centerX = imgOffsetX + oldWidth / 2;
+            const centerY = imgOffsetY + oldHeight / 2;
+
+            imgScale = imgBaseScale * factor;
+            const newWidth = currentUploadedImg.width * imgScale;
+            const newHeight = currentUploadedImg.height * imgScale;
+            imgOffsetX = centerX - newWidth / 2;
+            imgOffsetY = centerY - newHeight / 2;
+            renderUploadedImage(true);
+        }
+
+        function initCanvasDragHandlers() {
+            const canvas = document.getElementById('myCanvas');
+            if (!canvas || canvas.dataset.dragInit) return;
+            canvas.dataset.dragInit = '1';
+
+            function getCanvasCoords(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            }
+
+            function onDragStart(e) {
+                if (!currentUploadedImg) return;
+                if (e.cancelable) e.preventDefault();
+                isDraggingCanvas = true;
+                const pos = getCanvasCoords(e);
+                dragStartX = pos.x - imgOffsetX;
+                dragStartY = pos.y - imgOffsetY;
+                canvas.style.cursor = 'grabbing';
+            }
+
+            function onDragMove(e) {
+                if (!isDraggingCanvas || !currentUploadedImg) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getCanvasCoords(e);
+                imgOffsetX = pos.x - dragStartX;
+                imgOffsetY = pos.y - dragStartY;
+                renderUploadedImage(false);
+            }
+
+            function onDragEnd() {
+                if (!isDraggingCanvas) return;
+                isDraggingCanvas = false;
+                canvas.style.cursor = currentUploadedImg ? 'grab' : 'default';
+                renderUploadedImage(true);
+            }
+
+            canvas.addEventListener('mousedown', onDragStart);
+            window.addEventListener('mousemove', onDragMove);
+            window.addEventListener('mouseup', onDragEnd);
+
+            canvas.addEventListener('touchstart', onDragStart, { passive: false });
+            window.addEventListener('touchmove', onDragMove, { passive: false });
+            window.addEventListener('touchend', onDragEnd);
+
+            canvas.addEventListener('wheel', function (e) {
+                if (!currentUploadedImg) return;
+                e.preventDefault();
+                const zoomSlider = document.getElementById('imgZoomRange');
+                let currentFactor = zoomSlider ? parseFloat(zoomSlider.value) : (imgScale / imgBaseScale);
+                currentFactor += e.deltaY < 0 ? 0.1 : -0.1;
+                currentFactor = Math.max(0.1, Math.min(5, currentFactor));
+                if (zoomSlider) zoomSlider.value = currentFactor.toFixed(2);
+                setImageZoom(currentFactor);
+            }, { passive: false });
         }
 
         function uploadImage() {
@@ -2557,38 +2693,30 @@
                 addLog("Cannot upload image: Canvas not ready.");
                 return;
             }
-            const ctx = canvas.getContext('2d');
+            initCanvasDragHandlers();
             if (fileInput.files && fileInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    const img = new Image();
-                    img.onload = function () {
-                        const canvasWidth = canvas.width;
-                        const canvasHeight = canvas.height;
-                        const imgWidth = img.width;
-                        const imgHeight = img.height;
-                        const scale = Math.max(canvasWidth / imgWidth, canvasHeight / imgHeight);
-                        const newWidth = imgWidth * scale;
-                        const newHeight = imgHeight * scale;
-                        const offsetX = (canvasWidth - newWidth) / 2;
-                        const offsetY = (canvasHeight - newHeight) / 2;
-                        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
-                        ctx.fillStyle = 'white';
-                        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-                        ctx.drawImage(img, offsetX, offsetY, newWidth, newHeight);
-                        getPixelData();
-                    };
-                    img.onerror = function () {
-                        addLog("Error loading image file.");
-                    }
-                    img.src = e.target.result;
-                };
-                reader.onerror = function (e) {
-                    addLog("Error reading file: " + e);
-                };
-                reader.readAsDataURL(fileInput.files[0]);
-            }
-        }
+const reader = new FileReader();
+reader.onload = function (e) {
+const img = new Image();
+img.onload = function () {
+currentUploadedImg = img;
+canvas.style.cursor = 'grab';
+const controls = document.getElementById('image-transform-controls');
+if (controls) controls.style.display = 'block';
+resetImageTransform();
+};
+img.onerror = function () {
+addLog("Error loading image file.");
+}
+img.src = e.target.result;
+};
+reader.onerror = function (e) {
+addLog("Error reading file: " + e);
+};
+reader.readAsDataURL(fileInput.files[0]);
+}
+}
+       
 
         function findNearestColor(r, g, b, isRedEnabled, isYellowEnabled) {
             const colorWhite = [255, 255, 255];
