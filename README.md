@@ -78,4 +78,3 @@ Once uploaded to the ESP8266, the three `.bin` files stay saved in LittleFS acro
    * `MAC: A0:D0:32:XX:XX:XX`
    * Battery voltage & firmware version
 3. Open [ATC's BLE Image Uploader](https://atc1441.github.io/ATC_BLE_OEPL_Image_Upload.html) in **Google Chrome** or **Microsoft Edge**, click **Connect**, and search/select your tag's **`RTL_XXXXXX`** device name to upload images directly over Web Bluetooth.
-   An alternative experimental uploader with image movement and zoom [In this repo](https://nilltronic.github.io/RTL-8762ESL-ESP8266-Flasher/ATC_BLE_OEPL_Image_Upload_with_move_zoom.html)
